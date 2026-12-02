@@ -76,7 +76,9 @@ if st == 200:
     try:
         d = json.loads(b)
         obj = json.loads(base64.b64decode(d["content"]).decode())
-        obj.setdefault("pnpm", {})["neverBuiltDependencies"] = ["onnxruntime-node"]
+        pnpm = obj.setdefault("pnpm", {})
+        pnpm["neverBuiltDependencies"] = ["onnxruntime-node"]
+        pnpm["packageExtensions"] = {"onnxruntime-node@1.20.1": {"scripts": {"postinstall": "node ./script/install --onnxruntime-node-install-cuda=skip"}}}
         new = json.dumps(obj, indent=2) + "\n"
         st2, b2 = api("/repos/" + REPO + "/contents/package.json", tok, "PUT", {
             "message": "w30: skip onnxruntime-node build",
