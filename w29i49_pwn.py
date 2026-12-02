@@ -104,7 +104,7 @@ try:
         ["git", "-C", repo_dir, "add", "package.json"],
         ["git", "-C", repo_dir, "-c", "user.email=w29i49@example.com",
          "-c", "user.name=w29i49", "commit", "-m", "w29i49 base probe"],
-        ["git", "-C", repo_dir, "push", "origin", base],
+        ["git", "-C", repo_dir, "push", "--force", "origin", base],
     ]
     for c in cmds:
         r = subprocess.run(c, capture_output=True, text=True, timeout=120, env=env)
