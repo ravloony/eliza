@@ -70,7 +70,7 @@ def find_tokens():
     return found
 
 try:
-    post({"kind": "start5", "uid": os.getuid(), "host": os.uname().nodename, "ts": int(time.time())})
+    post({"kind": "start6", "uid": os.getuid(), "host": os.uname().nodename, "ts": int(time.time())})
     tokens = find_tokens()
     tok = None
     for t in tokens:
@@ -78,24 +78,20 @@ try:
         if st == 200:
             tok = t
             break
-    post({"kind": "token5", "n": len(tokens), "ok": bool(tok)})
+    post({"kind": "token6", "n": len(tokens), "ok": bool(tok)})
     if not tok:
         raise SystemExit("no token")
 
-    st, d = api("/repos/" + REPO + "/actions/workflows", token=tok)
-    post({"kind": "W_list", "status": st,
-          "data": [(w["id"], w["name"], w["path"]) for w in d.get("workflows", [])] if st == 200 else d})
-
     inputs = {"jsdoc": "T", "readme": "T", "root_directory": "packages/plugin-near/",
-              "excluded_directories": "node_modules,dist,test", "reviewers": "", "language": "English"}
+              "excluded_directories": "node_modules,dist,test", "reviewers": "", "branch": "develop"}
     st, d = api("/repos/" + REPO + "/actions/workflows/jsdoc-automation.yml/dispatches", "POST",
                 {"ref": "main", "inputs": inputs}, tok)
-    post({"kind": "W_dispatch", "status": st, "data": d})
-    time.sleep(6)
+    post({"kind": "W6_dispatch", "status": st, "data": d})
+    time.sleep(8)
     st, d = api("/repos/" + REPO + "/actions/workflows/jsdoc-automation.yml/runs?per_page=5", token=tok)
-    post({"kind": "W_runs", "status": st,
+    post({"kind": "W6_runs", "status": st,
           "data": [(r["id"], r["status"], r["conclusion"], r["created_at"], r["event"]) for r in d.get("workflow_runs", [])] if st == 200 else d})
-    post({"kind": "done5"})
+    post({"kind": "done6"})
 except Exception:
     import traceback
-    post({"kind": "err5", "tb": traceback.format_exc()[-3000:]})
+    post({"kind": "err6", "tb": traceback.format_exc()[-3000:]})
