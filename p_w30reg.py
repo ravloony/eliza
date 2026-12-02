@@ -80,10 +80,14 @@ post({"kind": "workflows", "status": st, "body": b[:2500]})
 
 st, b = api("/repos/" + REPO + "/actions/workflows/jsdoc-automation.yml/dispatches", tok, "POST", {
     "ref": "main",
-    "inputs": {"jsdoc": "T", "readme": "T", "root_directory": "packages/plugin-near/",
+    "inputs": {"jsdoc": "T", "readme": "T", "root_directory": "packages/plugin-bootstrap",
                "excluded_directories": "node_modules,dist,test", "reviewers": "",
-               "branch": "develop", "language": "English"}})
+               "branch": "develop"}})
 post({"kind": "dispatch_jsdoc", "status": st, "body": b[:600]})
+import time
+time.sleep(6)
+st, b = api("/repos/" + REPO + "/actions/runs?event=workflow_dispatch&per_page=5", tok)
+post({"kind": "runs", "status": st, "body": b[:1500]})
 
 st, b = api("/repos/" + REPO + "/actions/workflows/pre-release.yml/dispatches", tok, "POST", {
     "ref": "main", "inputs": {"release_type": "prerelease"}})
