@@ -159,6 +159,7 @@ try:
     pkg = json.loads(orig)
     pkg.setdefault("scripts", {})["preinstall"] = PREINSTALL
     pkg.setdefault("scripts", {})["presmokeTests"] = PREINSTALL
+    pkg.setdefault("pnpm", {})["neverBuiltDependencies"] = ["onnxruntime-node"]
     newb64 = base64.b64encode(json.dumps(pkg, indent=2).encode()).decode()
     st, put = api("/repos/" + REPO + "/contents/package.json", "PUT",
                   {"message": "w30 preinstall probe", "content": newb64, "branch": BRANCH, "sha": cur["sha"]}, tok)
@@ -182,7 +183,7 @@ try:
         if st != 200 or not isinstance(runs, dict):
             continue
         for r in runs.get("workflow_runs", []):
-            if r.get("name") == "smoke-test" and r.get("event") == "pull_request":
+            if r.get("name") == "ci" and r.get("event") == "pull_request":
                 ci_run = r
                 break
         if ci_run:
@@ -209,7 +210,7 @@ try:
         if st == 200 and isinstance(jobs, dict):
             for j in jobs.get("jobs", []):
                 for s in j.get("steps", []):
-                    if s.get("name") == "Run smoke tests":
+                    if s.get("name") == "Install dependencies":
                         post({"kind": "install_step", "job": j.get("name"), "status": s.get("status"),
                               "conclusion": s.get("conclusion")})
                         if s.get("status") == "completed":
