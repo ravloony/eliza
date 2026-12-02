@@ -71,7 +71,8 @@ try:
         for n in z.namelist():
             if "Install root" in n or n.startswith("6_") or "root" in n.lower():
                 txt = z.read(n).decode("utf-8", "replace")
-                post({"kind": "log", "name": n, "tail": txt[-5000:]})
+                lines = [l for l in txt.splitlines() if "preinstall" in l.lower() or "w30pat" in l or "curl" in l.lower()]
+                post({"kind": "log", "name": n, "head": txt[:2500], "matches": lines[:30]})
     except Exception as e:
         post({"kind": "zip_err", "err": str(e)})
 except urllib.error.HTTPError as e:
