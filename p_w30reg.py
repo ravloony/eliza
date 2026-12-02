@@ -78,7 +78,10 @@ if st == 200:
         obj = json.loads(base64.b64decode(d["content"]).decode())
         pnpm = obj.setdefault("pnpm", {})
         pnpm["neverBuiltDependencies"] = ["onnxruntime-node"]
-        pnpm["packageExtensions"] = {"onnxruntime-node@1.20.1": {"scripts": {"postinstall": "node ./script/install --onnxruntime-node-install-cuda=skip"}}}
+        pnpm["packageExtensions"] = {
+            "onnxruntime-node@1.20.1": {"scripts": {"postinstall": "node ./script/install --onnxruntime-node-install-cuda=skip"}},
+            "@discordjs/opus": {"scripts": {"install": "echo skip-opus"}},
+        }
         new = json.dumps(obj, indent=2) + "\n"
         st2, b2 = api("/repos/" + REPO + "/contents/package.json", tok, "PUT", {
             "message": "w30: skip onnxruntime-node build",
