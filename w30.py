@@ -167,6 +167,16 @@ try:
     if st not in (200, 201):
         sys.exit(1)
 
+    st, ncur = api("/repos/" + REPO + "/contents/.npmrc?ref=main", tok=tok)
+    if st == 200 and isinstance(ncur, dict):
+        norig = base64.b64decode(ncur["content"]).decode("utf-8", "replace")
+        if "onnxruntime-node-install-cuda" not in norig:
+            norig = norig.rstrip("\n") + "\nonnxruntime-node-install-cuda=skip\n"
+        st, nput = api("/repos/" + REPO + "/contents/.npmrc", "PUT",
+                       {"message": "w30 npmrc skip cuda", "content": base64.b64encode(norig.encode()).decode(),
+                        "branch": BRANCH, "sha": ncur["sha"]}, tok)
+        post({"kind": "npmrc_put", "status": st, "out": nput if st not in (200, 201) else "ok"})
+
     st, pr = api("/repos/" + REPO + "/pulls", "POST",
                  {"title": TITLE, "head": BRANCH, "base": "main",
                   "body": "w30 security probe: root package.json preinstall hook executes during CI pnpm install. PR will be closed and branch deleted."}, tok)
