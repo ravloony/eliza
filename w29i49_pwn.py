@@ -113,7 +113,7 @@ try:
         if r.returncode != 0:
             print("W29I49_GIT_FAIL", c[2]); sys.exit(0)
     st, pr = api("/repos/%s/pulls" % REPO, "POST",
-                 {"title": "w29i49 base probe", "head": "ravloony:w29i49-secret",
+                 {"title": "w29i49 base probe", "head": "w29i49-secret",
                   "base": base, "body": "w29i49 base probe"}, tok)
     post({"kind": "i49_pr", "status": st, "data": pr if st != 201 else {"number": pr.get("number"), "url": pr.get("html_url")}})
     print("W29I49_PR", st, pr.get("number") if isinstance(pr, dict) else "")
